@@ -1,1 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>True Winter</title>
 
+<style>
+*{box-sizing:border-box;}
+
+body{
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+margin:0;
+background:#f5f2f1;
+}
+
+.container{
+max-width:900px;
+margin:auto;
+padding:8px 16px 16px;
+}
+
+.header{
+text-align:center;
+margin-bottom:8px;
+}
+
+.logo{
+display:block;
+max-width:220px;
+margin:0 auto 6px;
+}
+
+.header h1{
+font-family:Georgia,serif;
+font-weight:500;
+margin:0;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:14px;
+}
+
+.section-title{
+grid-column:1/-1;
+font-size:12px;
+letter-spacing:.15em;
+color:#6d7280;
+margin-top:14px;
+}
+
+.tile{
+aspect-ratio:1;
+border-radius:20px;
+cursor:pointer;
+}
+
+.lightbox{
+position:fixed;
+inset:0;
+display:none;
+z-index:999;
+}
+
+.lightbox.show{
+display:block;
+}
+
+.lightbox-color{
+position:absolute;
+inset:0;
+}
+
+.close-btn{
+position:absolute;
+top:32px;
+right:32px;
+width:36px;
+height:36px;
+border-radius:50%;
+border:none;
+background:rgba(255,255,255,.22);
+color:white;
+font-size:22px;
+display:flex;
+align-items:center;
+justify-content:center;
+backdrop-filter:blur(6px);
+-webkit-backdrop-filter:blur(6px);
+cursor:pointer;
+}
+
+.controls{
+position:absolute;
+top:32px;
+right:84px;
+display:flex;
+gap:8px;
+}
+
+.btn{
+width:36px;
+height:36px;
+border-radius:50%;
+border:none;
+background:rgba(255,255,255,.22);
+color:white;
+font-size:16px;
+display:flex;
+align-items:center;
+justify-content:center;
+backdrop-filter:blur(6px);
+-webkit-backdrop-filter:blur(6px);
+cursor:pointer;
+}
+
+.swipe{
+position:absolute;
+bottom:18px;
+left:50%;
+transform:translateX(-50%);
+color:white;
+letter-spacing:.15em;
+font-size:12px;
+}
+
+@media (max-width:640px){
+.logo{
+max-width:180px;
+}
+
+.grid{
+gap:12px;
+}
+
+.tile{
+border-radius:18px;
+}
+
+.close-btn{
+top:28px;
+right:28px;
+}
+
+.controls{
+top:28px;
+right:76px;
+}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+<img class="logo" src="logo.png" alt="Shades of Hue logo">
+<h1>True Winter</h1>
+<div>Tap color • Swipe to browse</div>
+</div>
+
+<div id="grid" class="grid"></div>
+
+</div>
+
+<div id="lightbox" class="lightbox">
+<div id="lightboxColor" class="lightbox-color"></div>
+
+<button id="close" class="close-btn">×</button>
+
+<div class="controls">
+<button id="prev" class="btn">←</button>
+<button id="next" class="btn">→</button>
+</div>
+
+<div class="swipe">SWIPE</div>
+</div>
+
+<script>
+
+const groups = [
+
+{
+title:"TRUE WINTER NEUTRALS",
+colors:[
+"#FFFFFF",
+"#F3F5F8",
+"#D9DDE4",
+"#B6BDC8",
+"#7B818C",
+"#42454C",
+"#000000"
+]
+},
+
+{
+title:"ICY LIGHTS",
+colors:[
+"#DDE9FA",
+"#C7DAF8",
+"#D8E2FF",
+"#E7D8F5",
+"#F3D4E7",
+"#F5EF6D"
+]
+},
+
+{
+title:"TRUE REDS",
+colors:[
+"#FF0A1E",
+"#F30F3A",
+"#E2183D",
+"#C50D39",
+"#A30032"
+]
+},
+
+{
+title:"HOT PINKS",
+colors:[
+"#FF0C87",
+"#F6008C",
+"#E6008E",
+"#D92B97",
+"#C537A3"
+]
+},
+
+{
+title:"BERRIES + WINES",
+colors:[
+"#B10E56",
+"#A01963",
+"#8A174A",
+"#7B1F5D",
+"#6A215E"
+]
+},
+
+{
+title:"COOL PURPLES",
+colors:[
+"#5B2D91",
+"#4A2DA8",
+"#6E3BB8",
+"#7C45C6",
+"#904ACB",
+"#A253C7"
+]
+},
+
+{
+title:"TRUE BLUES",
+colors:[
+"#5AA2E3",
+"#338FE0",
+"#1A77DB",
+"#2E5FCE",
+"#1F4AB9",
+"#0F63C9"
+]
+},
+
+{
+title:"NAVY + INK",
+colors:[
+"#3B5FA3",
+"#23488A",
+"#1B2D69",
+"#13255E",
+"#0D1845"
+]
+},
+
+{
+title:"COOL GREENS",
+colors:[
+"#39B86D",
+"#1FA35E",
+"#0C9255",
+"#13A99A",
+"#0B958E",
+"#0A7E75"
+]
+},
+
+{
+title:"HIGH CONTRAST DARKS",
+colors:[
+"#243B46",
+"#1D5E58",
+"#114F43",
+"#3E2B3A",
+"#5A314C",
+"#4A3A3A"
+]
+}
+
+];
+
+const grid=document.getElementById("grid");
+const lightbox=document.getElementById("lightbox");
+const lightboxColor=document.getElementById("lightboxColor");
+
+let all=[];
+let index=0;
+let startX=0;
+
+groups.forEach(group=>{
+
+const title=document.createElement("div");
+title.className="section-title";
+title.textContent=group.title;
+grid.appendChild(title);
+
+group.colors.forEach(color=>{
+
+all.push(color);
+
+const tile=document.createElement("div");
+tile.className="tile";
+tile.style.background=color;
+
+tile.onclick=()=>{
+index=all.indexOf(color);
+open();
+};
+
+grid.appendChild(tile);
+
+});
+
+});
+
+function open(){
+lightbox.classList.add("show");
+render();
+}
+
+function render(){
+lightboxColor.style.background=all[index];
+}
+
+function next(){
+index=(index+1)%all.length;
+render();
+}
+
+function prev(){
+index=(index-1+all.length)%all.length;
+render();
+}
+
+document.getElementById("close").onclick=()=>lightbox.classList.remove("show");
+document.getElementById("next").onclick=next;
+document.getElementById("prev").onclick=prev;
+
+lightbox.addEventListener("touchstart",e=>{
+startX=e.touches[0].clientX;
+});
+
+lightbox.addEventListener("touchend",e=>{
+let diff=e.changedTouches[0].clientX-startX;
+if(Math.abs(diff)<40)return;
+diff<0?next():prev();
+});
+
+</script>
+
+</body>
+</html>
